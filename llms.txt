@@ -1,0 +1,57 @@
+# EpicAuth Python SDK (`epicauth`)
+
+> Official zero-dependency Python SDK for [EpicAuth](https://epicauth.cc) — licensing, user authentication, HWID locking, remote variables, protected files, webhooks, and Ed25519-verified sessions.
+
+## Installation
+
+```bash
+pip install epicauth
+```
+
+## Core Rules (Read Before Integrating)
+
+1. **Ask the user for real credentials**: Before generating final runnable code, ask the user for their `EpicAuth(...)` snippet (`name`, `ownerid`, `version`, and optional `hash_to_check`) copied from **https://epicauth.cc/app**. Pass these static app identifiers directly to `EpicAuth(...)` (no need to force environment variables).
+2. **Single-Instance Session Lifecycle**: Construct `EpicAuth` **once**, call `init()` **once**, and reuse that same instance for every subsequent call (`license`, `login`, `var`, `get_var`, `set_var`, `file`, `check`, `logout`, etc.). Never recreate the client per request or pass `session_id` manually.
+3. **Thread-Safe Out of the Box**: `EpicAuth` synchronizes internal session state behind `threading.RLock` / `threading.Lock`. State accessors (`user_data`, `app_data`) return immutable `@dataclass(frozen=True)` snapshots.
+
+## Minimal Quickstart
+
+```python
+import hashlib
+import sys
+from epicauth import EpicAuth
+
+
+def get_checksum() -> str:
+    md5_hash = hashlib.md5()
+    with open(sys.argv[0], "rb") as f:
+        md5_hash.update(f.read())
+    return md5_hash.hexdigest()
+
+
+EpicAuthApp = EpicAuth(
+    name="YOUR_APP_NAME",
+    ownerid="YOUR_OWNER_ID",
+    version="1.0",
+    hash_to_check=get_checksum(),
+)
+
+EpicAuthApp.init()
+user = EpicAuthApp.license(input("License key: ").strip())
+print(f"Authenticated as {user.username} ({user.subscription})")
+```
+
+## Documentation
+
+- [AI Integration Guide](AGENTS.md): Mandatory rules for AI coding assistants (credential prompts, single-instance lifecycle, verified Python API signatures).
+- [Getting Started](docs/getting-started.md): Package installation, obtaining credentials from https://epicauth.cc/app, and minimal working examples.
+- [Session Lifecycle & Thread Safety](docs/session-lifecycle.md): Encapsulated session state, `threading.RLock` / `threading.Lock` concurrency guarantees, `__repr__` redaction, and frozen snapshots.
+- [API Reference](docs/api-reference.md): Complete method signatures, `ClientConfig` fields, frozen data models, and typed exception hierarchy.
+- [Changelog & Migration Guide](CHANGELOG.md): Release history and v1.x → v2.0 migration notes.
+- [README](README.md): Project overview, quickstart examples, and PyPI release guide.
+
+## Examples
+
+- [Interactive Console Auth](examples/main.py): Interactive console menu supporting login, register, upgrade, and license-only authentication.
+- [License Auth](examples/license_auth.py): Minimal license key authentication example.
+- [Shared Client](examples/shared_client.py): Sharing one initialized `EpicAuth` client safely across concurrent Python threads.
