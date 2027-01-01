@@ -234,7 +234,7 @@ class EpicAuth:
             params: dict[str, str] = {
                 "type": "init",
                 "ownerid": self._ownerid,
-                "version": self._version,
+                "ver": self._version,
                 "name": self._name,
             }
 
